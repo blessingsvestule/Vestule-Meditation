@@ -1330,8 +1330,17 @@ function playRealAudioFile(url, resolve){
   audio.playbackRate = speechRate;
   currentRealAudio = audio;
   audio.onended = ()=>{ currentRealAudio = null; resolve(); };
-  audio.onerror = ()=>{ currentRealAudio = null; resolve(null); }; // signals caller to fall back
-  audio.play().then(()=>{}).catch(()=>{ currentRealAudio = null; resolve(null); });
+  audio.onerror = (e)=>{
+    const code = audio.error ? audio.error.code : 'unknown';
+    showTempDiagnostic('Audio file failed to load (code ' + code + '). URL: ' + url);
+    currentRealAudio = null;
+    resolve(null);
+  };
+  audio.play().then(()=>{}).catch((e)=>{
+    showTempDiagnostic('Audio play() blocked: ' + e.message);
+    currentRealAudio = null;
+    resolve(null);
+  });
 }
 async function getDynamicAudioUrl(payload){
   try{
