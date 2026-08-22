@@ -1341,8 +1341,25 @@ async function getDynamicAudioUrl(payload){
       body: JSON.stringify(payload)
     });
     const data = await res.json();
+    if(!data.url){
+      showTempDiagnostic('Server said: ' + (data.error || 'no url returned') + ' (status ' + res.status + ')');
+    }
     return data.url || null;
-  } catch(e){ return null; }
+  } catch(e){
+    showTempDiagnostic('Network/fetch error: ' + e.message);
+    return null;
+  }
+}
+function showTempDiagnostic(msg){
+  let box = document.getElementById('tempDiagnosticBox');
+  if(!box){
+    box = document.createElement('div');
+    box.id = 'tempDiagnosticBox';
+    box.style.cssText = 'position:fixed; bottom:70px; left:12px; right:12px; background:#C97361; color:#10151C; padding:12px 14px; border-radius:10px; font-size:12px; font-weight:700; z-index:999; word-break:break-word;';
+    document.body.appendChild(box);
+  }
+  box.textContent = '⚠️ TEMP DEBUG: ' + msg;
+  box.style.display = 'block';
 }
 function speakItem(item){
   return new Promise(async (resolve)=>{
@@ -1384,9 +1401,17 @@ function speakItem(item){
     speakItemTTS(item, resolve);
   });
 }
+function spokenReference(ref){
+  const m = ref.match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
+  if(!m) return ref;
+  const [, book, chapter, vStart, vEnd] = m;
+  return vEnd
+    ? `${book} chapter ${chapter}, verses ${vStart} to ${vEnd}`
+    : `${book} chapter ${chapter}, verse ${vStart}`;
+}
 function speakItemTTS(item, resolve){
   if(!('speechSynthesis' in window)){ resolve(); return; }
-  const refUtter = new SpeechSynthesisUtterance(item.ref + '.');
+  const refUtter = new SpeechSynthesisUtterance(spokenReference(item.ref) + '.');
   refUtter.rate = speechRate;
   refUtter.onend = ()=>{
     if(!isPlaying){ resolve(); return; }
